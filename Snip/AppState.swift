@@ -9,7 +9,7 @@ import Foundation
 
 @Observable
 class AppState{
-    var isAuthenticated: Bool = false
+    var isAuthenticated: Bool = UserDefaults.standard.string(forKey: "TOKEN") != nil
     
 }
 

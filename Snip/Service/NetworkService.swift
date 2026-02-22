@@ -22,9 +22,9 @@ enum APIEndPoint{
     var url: URL{
         switch self {
         case .login:
-            return URL(string: Constant.BASE_URL + "auth/api/login")!
+            return URL(string: Constant.BASE_URL + "api/auth/login")!
         case .signup:
-            return URL(string: Constant.BASE_URL + "auth/api/signup")!
+            return URL(string: Constant.BASE_URL + "api/auth/signup")!
         }
     }
 }
@@ -88,6 +88,7 @@ final class NetworkManager: NetworkServiceProtocol{
         
     }
 }
+
 
 
 

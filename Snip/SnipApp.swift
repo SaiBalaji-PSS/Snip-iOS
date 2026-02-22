@@ -14,9 +14,11 @@ struct SnipApp: App {
         WindowGroup {
             if !appState.isAuthenticated{
                 AuthRootView()
+                    .environment(appState)
             }
             else{
-                Text("Home View")
+                MainTabBarView()
+                    .environment(appState)
             }
             
         }

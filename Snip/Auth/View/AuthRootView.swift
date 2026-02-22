@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct AuthRootView: View {
+    @Environment(AppState.self) var appState
     @State var coordinator = Coordinator()
     var body: some View {
         NavigationStack(path: $coordinator.navigationPath, root: {
@@ -16,6 +17,7 @@ struct AuthRootView: View {
                 .navigationDestination(for: Screens.self) { screen in
                     coordinator.build(screen: screen)
                         .environment(coordinator)
+                        
                 }
                 .navigationBarHidden(true)
         })
@@ -24,4 +26,5 @@ struct AuthRootView: View {
 
 #Preview {
     AuthRootView()
+        .environment(AppState())
 }

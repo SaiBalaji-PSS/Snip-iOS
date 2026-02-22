@@ -9,8 +9,9 @@ import SwiftUI
 
 struct LoginView: View {
     @Environment(Coordinator.self) var coordinator: Coordinator
-    @State var email: String = ""
-    @State var password: String = ""
+    @Environment(AppState.self) var appState: AppState
+    
+    @State var loginViewModel: AuthViewModel = AuthViewModel(service: EmailAuthService())
     
     
     var body: some View {
@@ -19,10 +20,17 @@ struct LoginView: View {
                 .font(.title3)
                 .fontWeight(.light)
             
-            CustomTextField(placeHolderText: "Email Address", textContent: $email,isSecureField: false)
-            CustomTextField(placeHolderText: "Password", textContent: $password,isSecureField: true)
+            CustomTextField(placeHolderText: "Email Address", textContent: $loginViewModel.email,isSecureField: false)
+            CustomTextField(placeHolderText: "Password", textContent: $loginViewModel.password,isSecureField: true)
+            
             AuthButton(buttonTitle: "LOG IN") {
-               
+                Task{
+                    await self.loginViewModel.login()
+                    if self.loginViewModel.loginResponse?.issuccess ?? false{
+                        //navigate to main tab
+                        self.appState.isAuthenticated = true
+                    }
+                }
             }
             HStack{
                 Text("You don't have an account yet?")
@@ -33,10 +41,19 @@ struct LoginView: View {
             
             
         }.padding(.horizontal)
+            .alert("Info", isPresented: self.$loginViewModel.isShowAlert) {
+                Button("OK"){
+                   
+                }
+            } message: {
+                Text(self.loginViewModel.message ?? "")
+            }
+
     }
 }
 
 #Preview {
     LoginView()
         .environment(Coordinator())
+        .environment(AppState())
 }

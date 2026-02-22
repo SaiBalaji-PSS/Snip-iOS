@@ -9,32 +9,46 @@ import SwiftUI
 
 struct SignupView: View {
     @Environment(Coordinator.self) var coordinator
-    @State var email: String = ""
-    @State var password: String = ""
-    @State var userName: String = ""
+    @State private var signUpViewModel: AuthViewModel  = AuthViewModel(service: EmailAuthService())
     
     var body: some View {
-        VStack(spacing:40){
-            Text("ENTER YOUR DETAILS")
-                .font(.title3)
-                .fontWeight(.light)
-            
-            CustomTextField(placeHolderText: "Email Address", textContent: $email,isSecureField: false)
-            CustomTextField(placeHolderText: "Username", textContent: $email,isSecureField: false)
-            CustomTextField(placeHolderText: "Password", textContent: $password,isSecureField: true)
-            AuthButton(buttonTitle: "LOG IN") {
+        ZStack{
+            ProgressView()
+                .opacity(self.signUpViewModel.isLoading ? 1 : 0)
+            VStack(spacing:40){
+                Text("ENTER YOUR DETAILS")
+                    .font(.title3)
+                    .fontWeight(.light)
                 
-            }
-            HStack{
-                Text("Already have an account?")
-                Button("Sign Up"){
-                    self.coordinator.pop()
-                }.foregroundStyle(.aka)
-            }
-            
-            
-        }.padding(.horizontal)
+                CustomTextField(placeHolderText: "Email Address", textContent: $signUpViewModel.email,isSecureField: false)
+                CustomTextField(placeHolderText: "Username", textContent: $signUpViewModel.userName,isSecureField: false)
+                CustomTextField(placeHolderText: "Password", textContent: $signUpViewModel.password,isSecureField: true)
+                AuthButton(buttonTitle: "SIGN UP") {
+                    Task{
+                        await signUpViewModel.signUp()
+                    }
+                }
+                HStack{
+                    Text("Already have an account?")
+                    Button("Sign Up"){
+                        self.coordinator.pop()
+                    }.foregroundStyle(.aka)
+                }
+                
+                
+            }.padding(.horizontal)
+        }
          .navigationBarHidden(true)
+         .alert("Info", isPresented: $signUpViewModel.isShowAlert) {
+             Button("OK"){
+                 if self.signUpViewModel.signUpResposne?.issuccess ?? false{
+                     self.coordinator.pop()
+                 }
+             }
+         } message: {
+             Text(self.signUpViewModel.message ?? "")
+         }
+
     }
 }
 
