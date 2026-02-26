@@ -53,7 +53,17 @@ class AuthViewModel{
                     UserDefaults.standard.set(token
                                               , forKey: "TOKEN")
                 }
+                if let refreshToken = loginResponse?.refresh_token{
+                    UserDefaults.standard.set(refreshToken, forKey: "REFRESHTOKEN")
+                }
+                if let exp = loginResponse?.exp{
+                    UserDefaults.standard.set(exp, forKey: "EXP")
+                }
+                if let refExp = loginResponse?.ref_exp{
+                    UserDefaults.standard.set(refExp, forKey: "REFEXP")
+                }
             }
+            
             
             
         }
@@ -79,9 +89,27 @@ class AuthViewModel{
             self.isShowAlert = true
         }
         catch{
-            print(error)
-            self.message = error.localizedDescription
-            self.isShowAlert = true
+            if let networkServiceError = error as? NetworkServiceErrors{
+                switch networkServiceError {
+                case .decodingError(let message):
+                    self.message = networkServiceError.errorDescription ?? ""
+                    self.isShowAlert = true
+                    break
+                case .invalidResponse(let statusCode):
+                    self.message = networkServiceError.errorDescription ?? ""
+                    self.isShowAlert = true
+                    break
+                case .invalidToken:
+                    self.message = networkServiceError.errorDescription ?? ""
+                    self.isShowAlert = true
+                    break
+                
+                }
+            }
+            else{
+                self.isShowAlert = true
+                self.message = error.localizedDescription
+            }
         }
         
         
@@ -110,3 +138,4 @@ struct Validator {
         return predicate.evaluate(with: email)
     }
 }
+

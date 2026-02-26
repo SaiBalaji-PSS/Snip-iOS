@@ -14,7 +14,9 @@ enum AuthModel{
     }
     struct LoginResponse: Codable {
         let issuccess: Bool?
-        let message, token: String?
+        let message, token, refresh_token: String?
+        let exp: Int?
+        let ref_exp: Int?
     }
 
     // MARK: - Welcome
@@ -31,5 +33,23 @@ enum AuthModel{
         let message: String?
     }
 }
+enum RefreshTokenModel{
+    struct RefreshTokenRequest: Codable {
+        let refreshToken: String?
 
+        enum CodingKeys: String, CodingKey {
+            case refreshToken = "refresh_token"
+        }
+    }
 
+    struct RefreshTokenResponse: Codable {
+        let issucess: Bool?
+        let accessToken: String?
+
+        enum CodingKeys: String, CodingKey {
+            case issucess
+            case accessToken = "access_token"
+        }
+    }
+
+}

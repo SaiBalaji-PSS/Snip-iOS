@@ -18,6 +18,10 @@ enum HttpMethods: String{
 enum APIEndPoint{
     case login
     case signup
+    case allUrls
+    case shortenUrl
+    case deleteUrl(id: String)
+    case refreshAccessToken
     
     var url: URL{
         switch self {
@@ -25,17 +29,43 @@ enum APIEndPoint{
             return URL(string: Constant.BASE_URL + "api/auth/login")!
         case .signup:
             return URL(string: Constant.BASE_URL + "api/auth/signup")!
+        case .allUrls:
+            return URL(string: Constant.BASE_URL + "api/snip/allurls")!
+        case .shortenUrl:
+            return URL(string: Constant.BASE_URL + "api/snip/shortenurl")!
+        case .deleteUrl(let id):
+            return URL(string: Constant.BASE_URL + "api/snip/deleteurl/\(id)")!
+        case .refreshAccessToken:
+            return URL(string: Constant.BASE_URL + "api/auth/refresh")!
         }
     }
 }
 enum NetworkServiceErrors: Error{
     case decodingError(message: String)
     case invalidResponse(statusCode: Int)
+    case invalidToken
+    
+    var errorDescription: String? {
+          switch self {
+          case .decodingError(let message):
+              return "Decoding Failed: \(message)"
+              
+          case .invalidResponse(let statusCode):
+              return "Invalid response from server. Status code: \(statusCode)"
+          case .invalidToken:
+              return "Invalid token. Logout and sign in again"
+              
+          
+          }
+      }
     
 }
 
 protocol NetworkServiceProtocol{
     //generic fetch for any url
+    
+    func performRefreshRequest<T:Decodable,U:Encodable>(endPoint: APIEndPoint,method: HttpMethods,body: U?)async throws -> T
+    
     func fetch<T:Decodable,U: Codable>(url: URL,method: HttpMethods,body: U?) async throws -> T
     
     func fetch<T:Decodable,U: Codable>(endPoint: APIEndPoint,method: HttpMethods,body: U?) async throws -> T
@@ -48,11 +78,14 @@ protocol NetworkServiceProtocol{
 extension NetworkServiceProtocol{
     func fetch<T:Decodable,U: Codable>(endPoint: APIEndPoint,method: HttpMethods,body: U?) async throws -> T{
         return try await self.fetch(url: endPoint.url, method: method, body: body)
+        
     }
 }
 
 
 final class NetworkManager: NetworkServiceProtocol{
+    
+    
     private let session: URLSession
     private let decoder = JSONDecoder()
     
@@ -74,9 +107,43 @@ final class NetworkManager: NetworkServiceProtocol{
         if let body{
             request.httpBody = try JSONEncoder().encode(body)
         }
-        if let token = UserDefaults.standard.string(forKey: "TOKEN"){
-            request.setValue(token, forHTTPHeaderField: "Authorization")
+        
+       
+        
+        if let token = UserDefaults.standard.string(forKey: "TOKEN") {
+            if let refreshToken = UserDefaults.standard.string(forKey: "REFRESHTOKEN"){
+                
+                
+                let exp = UserDefaults.standard.integer(forKey: "EXP")
+                let expiryDate = Date(timeIntervalSince1970: TimeInterval(exp))
+                
+                if Date() < expiryDate{
+                    print("Token NOT expired")
+                    // use existing token
+                    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                }
+                else{
+                    //token expired user refresh token to get updated access token
+                    let refExp = UserDefaults.standard.integer(forKey: "REFEXP")
+                    let expiryDate = Date(timeIntervalSince1970: TimeInterval(refExp))
+                    if Date() < expiryDate{
+                        //refresh token expired then force logout user
+                        throw NetworkServiceErrors.invalidToken
+                    }
+                    let refreshTokenResponse: RefreshTokenModel.RefreshTokenResponse = try await self.performRefreshRequest(endPoint: .refreshAccessToken, method: .POST, body: RefreshTokenModel.RefreshTokenRequest(refreshToken: refreshToken))
+                    if let newAccessToken = refreshTokenResponse.accessToken{
+                        UserDefaults.standard.set(newAccessToken, forKey: "TOKEN")
+                        request.setValue("Bearer \(newAccessToken)", forHTTPHeaderField: "Authorization")
+                    }
+                }
+            }
+            else{
+                
+                throw NetworkServiceErrors.invalidToken
+            }
+            
         }
+        
         let(data,response) = try await session.data(for: request)
         
         guard let httpResposne = response as? HTTPURLResponse else{
@@ -86,6 +153,29 @@ final class NetworkManager: NetworkServiceProtocol{
         
         return try JSONDecoder().decode(T.self, from: data)
         
+    }
+    
+    
+    func performRefreshRequest<T, U>(endPoint: APIEndPoint, method: HttpMethods, body: U?) async throws -> T where T : Decodable, U : Encodable {
+        var request = URLRequest(url: endPoint.url)
+        request.httpMethod = method.rawValue
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        //If body is present add it in post
+        if let body{
+            request.httpBody = try JSONEncoder().encode(body)
+        }
+        
+       
+        let(data,response) = try await session.data(for: request)
+        
+        
+        guard let httpResposne = response as? HTTPURLResponse else{
+            throw NetworkServiceErrors.invalidResponse(statusCode: -1)
+        }
+        guard (200...299).contains(httpResposne.statusCode) else{throw NetworkServiceErrors.invalidResponse(statusCode: httpResposne.statusCode)}
+        
+        return try JSONDecoder().decode(T.self, from: data)
     }
 }
 

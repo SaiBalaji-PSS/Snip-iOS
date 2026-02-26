@@ -15,6 +15,8 @@ struct SettingsView: View {
             Button("Log Out"){
                 appState.isAuthenticated = false
                 UserDefaults.standard.set(nil, forKey: "TOKEN")
+                UserDefaults.standard.set(nil,forKey: "EXP")
+                UserDefaults.standard.set(nil, forKey: "REFRESHTOKEN")
             }
         }
     }

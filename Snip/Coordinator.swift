@@ -12,6 +12,9 @@ import SwiftUI
 enum Screens{
     case login
     case signUp
+    case home
+    case settings
+    case addUrl
     
 }
 
@@ -27,6 +30,12 @@ class Coordinator{
              LoginView()
         case .signUp:
              SignupView()
+        case .home:
+            HomeView()
+        case .settings:
+            SettingsView()
+        case .addUrl:
+            AddUrlView()
         }
     }
     

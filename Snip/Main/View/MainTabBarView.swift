@@ -9,15 +9,17 @@ import SwiftUI
 
 struct MainTabBarView: View {
     @Environment(AppState.self) var appState
+    var coordinator = Coordinator()
+    
     var body: some View {
         TabView {
-            Tab("Home",systemImage: "house.fill"){
-                Text("Home View")
+            Tab("My Links",systemImage: "link"){
+                coordinator.build(screen: .home)
             }
             Tab("Settings",systemImage: "gear"){
-                SettingsView()
+                coordinator.build(screen: .settings)
             }
-        }
+        }.tint(.aka)
     }
 }
 
